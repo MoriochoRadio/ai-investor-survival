@@ -104,9 +104,9 @@ function wireBet(id, key, list, odds) { const s = $('#' + id); if (!s) return; s
 function panel() {
   const { show, phase } = G, brk = $('#brk'), ctl = $('#ctl'), me = show.players.find(p => p.kind === 'me'); if (!brk) return;
   if (phase === 'open') {
-    brk.innerHTML = `<section class="break"><h2>누가 끝까지 살아남을까요?</h2><p class="soft">앞의 60일을 보고 우승할 참가자에게 걸 수 있어요. 안 걸어도 돼요.</p>${betBox('winsel', '우승할 참가자', show.players, G.win, 'bet')}<div class="row"><button class="btn main" id="begin">시즌 시작</button><button class="btn" id="join" aria-pressed="${save.join}">나도 참가</button></div></section>`;
+    brk.innerHTML = `<section class="break"><h2>누가 끝까지 살아남을까요?</h2><p class="soft">앞의 60일을 보고 우승할 참가자에게 걸 수 있어요. 안 걸어도 돼요.${me ? ' 직접 참가하니 차트 아래에서 첫날 살지 먼저 골라 두세요.' : ''}</p>${betBox('winsel', '우승할 참가자', show.players, G.win, 'bet')}<div class="row"><button class="btn main" id="begin">시즌 시작</button><button class="btn" id="join" aria-pressed="${save.join}">나도 참가</button></div></section>`;
     wireBet('winsel', 'bet', show.players, G.win); $('#begin').onclick = () => { G.phase = 'play'; panel(); paint(true); loop(); see('.arena', 'start'); }; $('#join').onclick = () => { if (G.bet) { save.coins += G.bet.stake; G.spent -= G.bet.stake; keep(); } save.join = !save.join; keep(); start(G.lg, G.s); };
-    ctl.innerHTML = `<button class="btn" id="back">다른 시장 고르기</button>`; $('#back').onclick = () => { if (G.bet) { save.coins += G.bet.stake; keep(); } G = null; lobby(); };
+    ctl.innerHTML = `<button class="btn" id="back">다른 시장 고르기</button>${me ? trade(me) : ''}`; wireTrade(me); $('#back').onclick = () => { if (G.bet) { save.coins += G.bet.stake; keep(); } G = null; lobby(); };
   } else if (phase === 'break') {
     const r = show.day / ROUND, next = show.cuts[r] || 0, gone = G.gone; const live = show.alive;
     brk.innerHTML = `<section class="break"><h2>${gone.length ? `${gone.map(p => esc(p.name)).join(', ')} 탈락` : `${r}라운드 끝`}</h2><p>${G.dropMsg || ''} ${gone.length ? `${live.length}명이 남았어요.` : ''}</p>${next ? `<p class="soft">${r + 1}라운드에서는 ${next}명이 떨어져요. 누구일까요?</p>${betBox('dropsel', '다음 탈락자', live, G.odds, 'drop')}` : '<p>마지막 라운드예요. 끝나는 날 돈이 가장 많은 참가자가 우승해요.</p>'}<div class="row"><button class="btn main" id="next">${r + 1}라운드 시작</button></div></section>`;
@@ -118,16 +118,19 @@ function panel() {
     $('#again').onclick = e => { e.target.disabled = true; open(G.lg); }; $('#back').onclick = () => { G = null; lobby(); }; ctl.innerHTML = '<p class="soft">참가자를 누르면 언제 사고팔았는지 차트에 나와요. 노란 칸은 들고 있던 날이에요.</p>';
   }
 }
+const trade = me => `<div class="row" role="group" aria-label="내 매매">${[[1, '다 사기', 'buy'], [.5, '절반만', ''], [0, '다 팔기', 'sell']].map(([v, n, k]) => `<button class="btn ${k}" data-o="${v}" aria-pressed="${me.order == null ? Math.abs(v - me.s.h) < .15 : me.order === v}">${G.show.day || v ? n : '현금으로'}</button>`).join('')}</div>`;
+const letGo = e => { if (e.detail) e.currentTarget.blur(); }; // 마우스로 누른 뒤에도 스페이스 키가 멈춤으로 듣게
+const wireTrade = me => $$('[data-o]').forEach(b => b.onclick = e => { me.order = +b.dataset.o; $$('[data-o]').forEach(x => x.setAttribute('aria-pressed', x === b)); say('다음 날 체결돼요'); letGo(e); });
 function controls() {
   const { show } = G, me = show.players.find(p => p.kind === 'me' && !p.out), ctl = $('#ctl'); 
-  ctl.innerHTML = `<div class="row">${G.phase === 'play' ? `<button class="btn" id="pause">${G.paused ? '계속' : '멈춤'}</button>` : ''}<div class="seg" role="group" aria-label="빠르기">${[[1, '보통'], [3, '빠르게'], [12, '아주 빠르게']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${G.speed === v}">${n}</button>`).join('')}</div></div>${me ? `<div class="row" role="group" aria-label="내 매매"><button class="btn buy" data-o="1">다 사기</button><button class="btn" data-o=".5">절반만</button><button class="btn sell" data-o="0">다 팔기</button></div>` : ''}`;
+  ctl.innerHTML = `<div class="row">${G.phase === 'play' ? `<button class="btn" id="pause">${G.paused ? '계속' : '멈춤'}</button>` : ''}<div class="seg" role="group" aria-label="빠르기">${[[1, '보통'], [3, '빠르게'], [12, '아주 빠르게']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${G.speed === v}">${n}</button>`).join('')}</div></div>${me ? trade(me) : ''}`;
   if ($('#pause')) $('#pause').onclick = () => { G.paused = !G.paused; $('#pause').textContent = G.paused ? '계속' : '멈춤'; };
-  $$('[data-v]').forEach(b => b.onclick = () => { G.speed = +b.dataset.v; $$('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-  $$('[data-o]').forEach(b => b.onclick = () => { me.order = +b.dataset.o; $$('[data-o]').forEach(x => x.setAttribute('aria-pressed', x === b)); say('다음 날 체결돼요'); });
+  $$('[data-v]').forEach(b => b.onclick = e => { G.speed = +b.dataset.v; $$('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); letGo(e); });
+  wireTrade(me);
 }
 function loop() {
   let last = performance.now(), acc = 0; cancelAnimationFrame(raf); stopLoop = () => cancelAnimationFrame(raf);
-  const f = now => { if (!G || G.phase !== 'play' || page !== 'season') return; acc += Math.min(.25, (now - last) / 1000) * (G.paused ? 0 : 4 * G.speed); last = now; let ran = false;
+  const f = now => { if (!G || G.phase !== 'play' || page !== 'season') return; acc += Math.min(.25, (now - last) / 1000) * (G.paused ? 0 : (G.show.players.some(p => p.kind === 'me' && !p.out) ? 1.6 : 4) * G.speed); last = now; let ran = false;
     while (acc >= 1 && G.phase === 'play') { acc--; ran = true; const ev = G.show.tick().filter(e => e.p.kind === 'ai' && (Math.abs(e.d) > .15 || e.to === 0)); if (ev.length) G.news = ev[Math.floor(Math.random() * ev.length)]; if (G.show.roundEnds) endRound(); }
     if (ran) { const me = G.show.players.find(p => p.kind === 'me' && !p.out); if (me && me.order == null) $$('[data-o]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.o - me.s.h) < .15)); paint(); }
     raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f);

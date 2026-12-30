@@ -32,7 +32,7 @@ export class Show {
     return events;
   }
   get roundEnds() { return this.day > 0 && this.day % ROUND === 0; }
-  ranking(list = this.alive) { return [...list].sort((a, b) => b.s.eq - a.s.eq || a.s.dd - b.s.dd || a.s.trades - b.s.trades); }
+  ranking(list = this.alive) { return [...list].sort((a, b) => b.s.eq - a.s.eq || (b.kind === 'me') - (a.kind === 'me') || a.s.dd - b.s.dd || a.s.trades - b.s.trades); }
   /** 라운드가 끝났을 때 부른다. 떨어진 참가자들을 돌려준다. */
   cut() {
     const r = this.day / ROUND, k = this.cuts[r - 1] || 0, rank = this.ranking(), gone = k ? rank.slice(-k).reverse() : [], n = rank.length;
