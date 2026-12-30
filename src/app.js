@@ -110,7 +110,7 @@ function panel() {
   } else if (phase === 'break') {
     const r = show.day / ROUND, next = show.cuts[r] || 0, gone = G.gone; const live = show.alive;
     brk.innerHTML = `<section class="break"><h2>${gone.length ? `${gone.map(p => esc(p.name)).join(', ')} 탈락` : `${r}라운드 끝`}</h2><p>${G.dropMsg || ''} ${gone.length ? `${live.length}명이 남았어요.` : ''}</p>${next ? `<p class="soft">${r + 1}라운드에서는 ${next}명이 떨어져요. 누구일까요?</p>${betBox('dropsel', '다음 탈락자', live, G.odds, 'drop')}` : '<p>마지막 라운드예요. 끝나는 날 돈이 가장 많은 참가자가 우승해요.</p>'}<div class="row"><button class="btn main" id="next">${r + 1}라운드 시작</button></div></section>`;
-    if (next) wireBet('dropsel', 'drop', live, G.odds); $('#next').onclick = () => { G.phase = 'play'; panel(); paint(true); loop(); see('.arena', 'start'); }; controls();
+    if (next) wireBet('dropsel', 'drop', live, G.odds); $('#next').onclick = () => { if (G.sel.out) G.sel = show.ranking()[0]; G.phase = 'play'; panel(); paint(true); loop(); see('.arena', 'start'); }; controls();
   } else if (phase === 'play') { brk.innerHTML = ''; controls(); }
   else {
     const top = show.players.find(p => p.place === 1), hold = show.players.find(p => p.kind === 'hold'), px = show.price(SEASON) / 100 - 1;
