@@ -12,7 +12,7 @@ h1 { font-size: clamp(1.75rem, 4.2vw, 3rem); line-height: 1.22; font-weight: 700
 h2 { font-size: 1.3rem; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; word-break: keep-all; } h3 { font-size: 1rem; font-weight: 700; }
 p, li, td { word-break: keep-all; overflow-wrap: anywhere; }
 button, input, select { font: inherit; color: inherit; } button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--down); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--down); outline-offset: 2px; } main:focus-visible { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .print { font-family: var(--print); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .up { color: var(--up); } .down { color: var(--down); } .soft { color: var(--soft); }
@@ -41,7 +41,7 @@ main { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 24px; o
 .window:hover svg { color: var(--desk); } .window > * { position: relative; } .window > svg { position: absolute; } .window:disabled { opacity: .6; cursor: default; }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 14px; }
 .cover { --c: var(--even); aspect-ratio: 5 / 3.4; background: var(--c); border: 0; border-radius: 3px 7px 7px 3px; box-shadow: inset 7px 0 0 rgb(18 48 43 / .16); padding: 12px 12px 10px 20px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; width: 100%; line-height: 1.3; }
-.cover svg { position: absolute; right: -24px; top: -24px; width: 122px; color: var(--ink); opacity: .32; } .cover b { font-size: 1.12rem; position: relative; } .cover span { font-size: .8rem; position: relative; }
+.cover svg { position: absolute; right: -24px; top: -24px; width: 122px; color: var(--ink); opacity: .2; } .cover b { font-size: 1.12rem; position: relative; } .cover span { font-size: .8rem; position: relative; }
 .cover:hover svg { opacity: .6; } .cover[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px; }
 .t-bold { --c: var(--bold); } .t-even { --c: var(--even); } .t-careful { --c: var(--careful); } .t-net { --c: var(--net); } .t-plain { --c: var(--plain); } .t-me { --c: var(--me); }
 .key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .86rem; margin-top: 6px; } .key i, .dot { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
@@ -67,7 +67,7 @@ main { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 24px; o
 .void.new { animation: stamp .4s cubic-bezier(.2, 1.4, .5, 1) both; } @keyframes stamp { from { transform: rotate(-7deg) scale(2.6); opacity: 0; } }
 .odds { font-family: var(--print); } .cols { display: grid; grid-template-columns: 26px 12px minmax(0, 1fr) 46px 74px; gap: 8px; padding: 0 6px 4px; font-size: .78rem; color: var(--soft); } .cols > :last-child { text-align: right; }
 
-.break { background: var(--ink); color: var(--paper); padding: 18px 20px; display: grid; gap: 12px; } .break .btn { border-color: var(--paper); background: none; } .break .btn.main { background: var(--paper); color: var(--ink); } .break .btn[aria-pressed=true] { background: var(--paper); color: var(--ink); } .break :focus-visible { outline-color: var(--bold); } .break .soft { color: #b9d3cb; } .break .btn:hover:not(.main) { background: #1f4a43; } .break select { background: var(--ink); color: var(--paper); border: 2px solid var(--paper); min-height: 44px; padding: 0 10px; border-radius: 3px; max-width: 100%; }
+.break { background: var(--ink); color: var(--paper); padding: 18px 20px; display: grid; gap: 12px; } #brk:empty { display: none; } .break select { flex: 1 1 100%; } .break [data-stake] { flex: 1; } .break .btn { border-color: var(--paper); background: none; } .break .btn.main { background: var(--paper); color: var(--ink); } .break .btn[aria-pressed=true] { background: var(--paper); color: var(--ink); } .break :focus-visible { outline-color: var(--bold); } .break .soft { color: #b9d3cb; } .break .btn:hover:not(.main) { background: #1f4a43; } .break select { background: var(--ink); color: var(--paper); border: 2px solid var(--paper); min-height: 44px; padding: 0 10px; border-radius: 3px; max-width: 100%; }
 
 /* 통장 */
 .book { background: var(--paper); border-left: 12px solid var(--c); } .book .in { padding: 14px 18px 16px; } .book header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
