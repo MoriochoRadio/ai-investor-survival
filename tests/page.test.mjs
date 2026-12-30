@@ -29,7 +29,7 @@ for (const lg of ['us', 'coin']) test(`${lg} 시즌을 끝까지: 걸고, 떨어
 test('나도 참가해서 사고판다', { skip }, async () => {
   const g = await boot(); g.$('[data-league=us]').click(); await g.wait(() => g.$('#join')); g.$('#join').click(); assert.equal(g.$$('.rung').length, 15);
   g.$('#begin').click(); g.$('[data-o="1"]').click(); g.run(1500); g.$$('.rung').find(b => b.classList.contains('t-me')).click();
-  assert.match(g.$('#book').textContent, /내 손으로/); await play(g); assert.match(g.text(), /나는 \d+등/); g.close();
+  assert.match(g.$('#book').textContent, /내 손으로/); for (let k = 0; k < 20 && !g.$('#dropsel'); k++) g.run(500); assert.ok(g.$('#dropsel') && ![...g.$('#dropsel').options].some(o => o.textContent.startsWith('나 ')), '내 탈락에는 걸 수 없다'); await play(g); assert.match(g.text(), /나는 \d+등/); g.close();
 });
 
 test('한국 자료가 막히면 알려 주고 나머지는 그대로 된다', { skip }, async () => {
