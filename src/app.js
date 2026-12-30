@@ -105,12 +105,12 @@ function panel() {
   const { show, phase } = G, brk = $('#brk'), ctl = $('#ctl'), me = show.players.find(p => p.kind === 'me'); if (!brk) return;
   if (phase === 'open') {
     brk.innerHTML = `<section class="break"><h2>누가 끝까지 살아남을까요?</h2><p class="soft">앞의 60일을 보고 우승할 참가자에게 걸 수 있어요. 안 걸어도 돼요.</p>${betBox('winsel', '우승할 참가자', show.players, G.win, 'bet')}<div class="row"><button class="btn main" id="begin">시즌 시작</button><button class="btn" id="join" aria-pressed="${save.join}">나도 참가</button></div></section>`;
-    wireBet('winsel', 'bet', show.players, G.win); $('#begin').onclick = () => { G.phase = 'play'; panel(); paint(true); loop(); }; $('#join').onclick = () => { if (G.bet) { save.coins += G.bet.stake; G.spent -= G.bet.stake; keep(); } save.join = !save.join; keep(); start(G.lg, G.s); };
+    wireBet('winsel', 'bet', show.players, G.win); $('#begin').onclick = () => { G.phase = 'play'; panel(); paint(true); loop(); see('.arena', 'start'); }; $('#join').onclick = () => { if (G.bet) { save.coins += G.bet.stake; G.spent -= G.bet.stake; keep(); } save.join = !save.join; keep(); start(G.lg, G.s); };
     ctl.innerHTML = `<button class="btn" id="back">다른 시장 고르기</button>`; $('#back').onclick = () => { if (G.bet) { save.coins += G.bet.stake; keep(); } G = null; lobby(); };
   } else if (phase === 'break') {
     const r = show.day / ROUND, next = show.cuts[r] || 0, gone = G.gone; const live = show.alive;
     brk.innerHTML = `<section class="break"><h2>${gone.length ? `${gone.map(p => esc(p.name)).join(', ')} 탈락` : `${r}라운드 끝`}</h2><p>${G.dropMsg || ''} ${gone.length ? `${live.length}명이 남았어요.` : ''}</p>${next ? `<p class="soft">${r + 1}라운드에서는 ${next}명이 떨어져요. 누구일까요?</p>${betBox('dropsel', '다음 탈락자', live, G.odds, 'drop')}` : '<p>마지막 라운드예요. 끝나는 날 돈이 가장 많은 참가자가 우승해요.</p>'}<div class="row"><button class="btn main" id="next">${r + 1}라운드 시작</button></div></section>`;
-    if (next) wireBet('dropsel', 'drop', live, G.odds); $('#next').onclick = () => { G.phase = 'play'; panel(); paint(true); loop(); }; controls();
+    if (next) wireBet('dropsel', 'drop', live, G.odds); $('#next').onclick = () => { G.phase = 'play'; panel(); paint(true); loop(); see('.arena', 'start'); }; controls();
   } else if (phase === 'play') { brk.innerHTML = ''; controls(); }
   else {
     const top = show.players.find(p => p.place === 1), hold = show.players.find(p => p.kind === 'hold'), px = show.price(SEASON) / 100 - 1;
@@ -132,17 +132,19 @@ function loop() {
     if (ran) { const me = G.show.players.find(p => p.kind === 'me' && !p.out); if (me && me.order == null) $$('[data-o]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.o - me.s.h) < .15)); paint(); }
     raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f);
 }
+/** 좁은 화면에서는 지금 볼 것을 화면 안으로 가져온다 */
+const see = (q, block) => { if (innerWidth < 1000) $(q)?.scrollIntoView?.({ block, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 function endRound() {
   const { show } = G; G.gone = show.cut(); G.dropMsg = '';
   if (G.drop) { const hit = G.gone.includes(G.drop.p); if (hit) { const w = Math.round(G.drop.stake * G.drop.odds); save.coins += w; G.won += w; } G.dropMsg = hit ? `맞혔어요. ${won(G.drop.stake * G.drop.odds)}코인을 받았어요.` : `${josa(G.drop.p.name, '은', '는')} 살아남아서 ${G.drop.stake}코인을 잃었어요.`; G.drop = null; keep(); }
   if (show.over) return finish();
-  G.odds = dropChances(show).map(p => p ? toOdds(p) : 0); G.phase = 'break'; panel(); paint(true); say(`${G.gone.map(p => p.name).join(', ')} 탈락`);
+  G.odds = dropChances(show).map(p => p ? toOdds(p) : 0); G.phase = 'break'; panel(); paint(true); see('#brk', 'nearest'); say(`${G.gone.map(p => p.name).join(', ')} 탈락`);
 }
 function finish() {
   const { show, s } = G, top = show.players.find(p => p.place === 1); G.phase = 'end'; G.sel = top; let msg = '';
   if (G.bet) { const hit = G.bet.p === top; if (hit) { const w = Math.round(G.bet.stake * G.bet.odds); save.coins += w; G.won += w; } msg = hit ? `우승자를 맞혀서 ${won(G.bet.stake * G.bet.odds)}코인을 받았어요. ` : `우승에 건 ${G.bet.stake}코인은 잃었어요. `; }
   save.coins += 100; const net = G.won - G.spent; G.endMsg = `${msg}끝까지 본 값으로 100코인을 받았어요.${G.spent ? ` 이번 시즌 내기는 모두 합쳐 ${net >= 0 ? '+' : '−'}${won(Math.abs(net))}코인이에요.` : ''}`; save.seasons++; save.wins[top.id] = (save.wins[top.id] || 0) + 1; keep();
-  const mk = G.lg.id; G.marks = EVENTS.filter(e => e[2].split(' ').includes(mk)).map(([d, name]) => ({ i: s.A.d.findIndex(x => x >= dayNo(d)) - s.at, name })).filter(e => e.i > 0 && e.i <= SEASON); panel(); paint(true); say(`${top.name} 우승`); if (innerWidth < 1000) $('#brk').scrollIntoView({ block: 'center' });
+  const mk = G.lg.id; G.marks = EVENTS.filter(e => e[2].split(' ').includes(mk)).map(([d, name]) => ({ i: s.A.d.findIndex(x => x >= dayNo(d)) - s.at, name })).filter(e => e.i > 0 && e.i <= SEASON); panel(); paint(true); say(`${top.name} 우승`); see('#brk', 'nearest');
 }
 addEventListener('keydown', e => { if (page !== 'season' || !G || e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('button, select, input, a')) return; const b = $('#next') || $('#pause') || $('#begin'); if (b) { e.preventDefault(); b.click(); } });
 addEventListener('resize', () => { if (page === 'season') paint(); else if (page === 'report') figures(); });
@@ -213,7 +215,7 @@ async function exam() {
 
 // ── 자료와 규칙 ──
 function about() {
-  view.innerHTML = `<div class="prose"><h1>무엇으로 어떻게 겨루나</h1><h2>경기 규칙</h2><ul><li>모두 같은 차트에서 1,000만 원으로 시작해요. 살 수 있는 만큼만 사고, 빌리거나 하락에 거는 매매는 없어요.</li><li>그날 종가까지 보고 정하면 다음 날 시가에 체결돼요. 시가 자료가 없는 코인과 2018년부터의 미국은 다음 날 종가예요.</li><li>컴퓨터에서는 스페이스 키로 다음 라운드를 시작하거나 멈출 수 있어요.</li><li>살 때와 팔 때 떼는 돈은 미국 0.1%씩, 코인 0.15%씩, 한국 0.1%와 0.3%(세금 포함)예요.</li><li>${ROUND}일마다 돈이 가장 적은 참가자가 떨어지고, 마지막 라운드에 남은 3명이 우승을 다퉈요.</li><li>걸기 배당에는 자릿세 8%가 들어 있어요.</li></ul>
+  view.innerHTML = `<div class="prose"><h1>무엇으로 어떻게 겨루나</h1><h2>경기 규칙</h2><ul><li>모두 같은 차트에서 1,000만 원으로 시작해요. 살 수 있는 만큼만 사고, 빌리거나 하락에 거는 매매는 없어요.</li><li>그날 종가까지 보고 정하면 다음 날 시가에 체결돼요. 시가 자료가 없는 코인과 2018년부터의 미국은 다음 날 종가예요.</li><li>컴퓨터에서는 스페이스 키로 다음 라운드를 시작하거나 멈출 수 있어요.</li><li>살 때와 팔 때 떼는 돈은 미국 0.1%씩, 코인 0.15%씩, 한국 0.1%와 0.3%(세금 포함)예요.</li><li>${ROUND}일마다 돈이 가장 적은 참가자가 떨어지고, 마지막 라운드에 남은 3명이 우승을 다퉈요.</li><li>걸기 배당에서는 창구 몫 8%를 떼요. 그래서 오래 걸수록 조금씩 잃어요.</li></ul>
   <h2>AI는 이렇게 배웠어요</h2><ul><li>규칙형 AI는 지표 24가지(변형까지 57개)에서 1~4개를 스스로 골라요. 무작위로 태어난 AI를 조금씩 바꿔 가며 ${won(CAST.tried)}개를 만들어 봤고, 성격, 주력 지표, 매매 빠르기가 서로 다른 AI가 함께 자라게 했어요.</li><li>신경망 AI는 지표를 고르지 않고 전부 봐요.</li><li>배운 구간은 미국 2004~2010년과 코인 2018년 6월~2020년이에요. 선수는 미국 2011~2013년과 코인 2021년 성적으로 뽑았어요. 시즌에 나오는 차트는 모두 그 뒤의 것이에요.</li><li>한국 시장은 배운 적이 없어요. 코스피200 선물 자료도 구하지 못해서, 한국 시즌에서는 선물지수를 쓰는 AI가 그 감각을 잃어요. 미국 선물 자료도 2020년 말에서 끝나요.</li></ul>
   <h2>자료의 출처와 빈 곳</h2><ul><li>미국 2004~2017년: Huge Stock Market Dataset(CC0). 2004~2005년 다우지수 30종목에서 파산한 GM과 합병으로 끊긴 듀폰을 뺀 28개예요.</li><li>미국 2018~2022년: skfolio 예제 자료(BSD-3)의 대형주 20개. 종가만 있어요.</li><li>코인: Coin Metrics 커뮤니티 자료(CC BY-NC 4.0). 2018년 1월 1일 시가총액 상위 10개라서 그 뒤에 무너진 코인도 들어 있어요. 2026년 5월에서 끝나요.</li><li>지수 선물, 공포지수, 환율, 유가: liam-murphy14/trading(MIT), datasets/finance-vix, exchange-rates, oil-prices(PDDL). 원천은 야후 파이낸스, Cboe, 미국 연방준비제도, 미국 에너지정보청이에요.</li><li>한국: <a href="https://aikstockdata.com" rel="noreferrer">한국주식데이터</a>(원천 금융위원회 공공데이터포털)를 시즌마다 바로 불러와요. 비영리 이용을 허락한 자료이고, 거래소가 재배포를 금지해서 저장소에는 넣지 않았어요. 배당은 빠져 있고, 액면분할 비율이 없어 분할한 날의 하루 움직임은 지웠어요.</li><li>미국과 한국 종목은 지금까지 살아남은 회사들이에요. 사라진 회사가 빠져서 존버를 포함한 모두의 성적이 실제보다 좋게 나와요.</li></ul>
   <h2>저장</h2><p>코인, 내 AI, 시즌 기록은 이 브라우저에만 저장하고 어디로도 보내지 않아요. 한국 시즌을 할 때만 위 사이트에 시세를 요청해요.</p><p><button class="btn" id="wipe">내 기록 지우기</button></p><p>코드와 더 자세한 측정은 <a href="https://github.com/MoriochoRadio/ai-investor-survival">깃허브</a>에 있어요.</p></div>`;
